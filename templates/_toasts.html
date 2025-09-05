@@ -1,0 +1,43 @@
+{% set msgs = get_flashed_messages(with_categories=True) %}
+{% if msgs %}
+<div aria-live="polite" aria-atomic="true"
+     class="position-fixed bottom-0 end-0 p-3" style="z-index:1100">
+  {% for cat, msg in msgs %}
+  <div class="toast toast-anim align-items-center text-bg-{{ 'success' if cat=='success' else 'warning' if cat=='warning' else 'danger' if cat=='danger' else 'info' }} border-0 mb-2"
+       role="alert" aria-live="assertive" aria-atomic="true"
+       data-bs-delay="4200" data-cat="{{ cat }}">
+    <div class="d-flex">
+      <div class="toast-body">
+        {% if cat == 'success' %}✅ {% elif cat == 'danger' %}❌ {% elif cat == 'warning' %}⚠️ {% else %}ℹ️ {% endif %}
+        {{ msg|safe }}
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto"
+              data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Confetti + show animations -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.toast').forEach(function(el){
+      const t = new bootstrap.Toast(el);
+      t.show();
+
+      // pop-in animation
+      el.classList.add('toast-pop');
+
+      // celebrate successes
+      if (el.dataset.cat === 'success' && window.confetti) {
+        const end = Date.now() + 600;
+        (function frame() {
+          confetti({ particleCount: 18, spread: 70, scalar: .9, origin: { x: .95, y: .95 } });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        })();
+      }
+    });
+  });
+</script>
+{% endif %}

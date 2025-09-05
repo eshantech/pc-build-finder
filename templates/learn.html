@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Learn & Compatibility</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">PC Build Finder</a>
+      <div class="collapse navbar-collapse show">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="/customize">Customize</a></li>
+          <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+          <li class="nav-item"><a class="nav-link" href="/learn">Education</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="content container">
+  <h2 class="mb-3">🎓 Learn </h2>
+
+  <!-- Section A: Component explanation -->
+  <section class="mb-4">
+    <h5>Component Explanation</h5>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Component Type</label>
+        <select id="ex_key" class="form-select">
+          <option value="cpu">CPU</option>
+          <option value="gpu">GPU</option>
+          <option value="memory">Memory</option>
+          <option value="motherboard">Motherboard</option>
+          <option value="storage">Storage</option>
+          <option value="psu">PSU</option>
+          <option value="case">Case</option>
+          <option value="monitor">Monitor</option>
+          <option value="os">OS</option>
+          <option value="ups">UPS</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Component name </label>
+        <input id="ex_name" class="form-control" placeholder="e.g., Ryzen 5 5600, RTX 4060, B660M board, etc.">
+      </div>
+      <div class="col-md-3">
+        <button id="explainBtn" class="btn btn-outline-info w-100">🎓 Explain</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section B: Compatibility insights -->
+  <section class="mb-4">
+    <h5>Compatibility Insights</h5>
+    <div class="mb-2">
+      <textarea id="comp_text" class="form-control" rows="4"
+        placeholder="Paste your parts or a description. Example: Ryzen 5 5600 + B450 board + 2x8GB DDR4-3200, GTX 1660 Super, 550W PSU, mATX case..."></textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button id="compatBtn" class="btn btn-outline-primary">🔧 Analyze Compatibility</button>
+      <button id="compatCopy" class="btn btn-outline-secondary">📋 Copy Result</button>
+      <button id="compatSinhala" class="btn btn-outline-success">Translate to Sinhala</button>
+    </div>
+    <pre id="compatOut" class="mt-3 p-3 bg-dark text-light rounded" style="white-space:pre-wrap; min-height: 80px;"></pre>
+    <!-- NEW: Sinhala translation output -->
+<div class="mt-2">
+  <small class="text-secondary">සිංහල පරිවර්තනය (Sinhala translation)</small>
+  <pre id="compatOutSi" class="mt-1 p-3 bg-dark text-light rounded" style="white-space:pre-wrap; min-height: 40px;"></pre>
+</div>
+  </section>
+
+  <!-- Section C: Computer Education Chatbot -->
+  <section>
+    <h5>Computer Education Chatbot</h5>
+    <div id="chatBox" class="border rounded p-2 bg-dark" style="max-width:900px;">
+      <div id="chatLog" class="mb-2" style="height: 260px; overflow:auto;"></div>
+      <div class="d-flex gap-2">
+        <input id="chatInput" class="form-control" placeholder="Ask about components, compatibility, building steps…">
+        <button id="chatSend" class="btn btn-primary">Send</button>
+        <button id="chatClear" class="btn btn-outline-secondary">Clear</button>
+        <button id="chatTranslate" class="btn btn-outline-success">Sinhala Translate last reply</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Reuse the animated education modal -->
+<div id="eduBackdrop" class="edu-backdrop" style="display:none;"></div>
+<div id="eduModal" class="edu-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="eduTitle">
+  <button class="edu-close" aria-label="Close">&times;</button>
+  <div class="edu-icon" aria-hidden="true">🎓</div>
+  <h5 id="eduTitle" class="mb-2">Component Guide</h5>
+  <div id="eduName" class="edu-name"></div>
+  <p id="eduText" class="edu-text"></p>
+</div>
+
+<footer class="footer">
+  <p>&copy; 2025 PC Build Finder.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<!-- Page-specific bootstrapping -->
+<script>
+  // Component explanation
+  document.getElementById('explainBtn')?.addEventListener('click', async () => {
+    const key  = document.getElementById('ex_key').value;
+    const name = (document.getElementById('ex_name').value || '').trim();
+    if (!name) return;
+    // optimistic modal
+    window.__showEdu?.(name, 'Thinking…');
+    try {
+      const r = await fetch('/ai/explain_component', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ key, name })
+      });
+      const j = await r.json();
+      window.__showEdu?.(name, (j && j.ok) ? j.explanation : 'AI helper unavailable.');
+    } catch {
+      window.__showEdu?.(name, 'AI helper unavailable.');
+    }
+  });
+
+  // Compatibility analyzer
+  document.getElementById('compatBtn')?.addEventListener('click', async () => {
+    const text = (document.getElementById('comp_text').value || '').trim();
+    if (!text) return;
+    const out = document.getElementById('compatOut');
+    out.textContent = 'Analyzing…';
+    try {
+      const r = await fetch('/ai/compatibility', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ text })
+      });
+      const j = await r.json();
+      out.textContent = (j && j.ok) ? j.analysis : 'AI helper unavailable.';
+    } catch {
+      out.textContent = 'AI helper unavailable.';
+    }
+  });
+  document.getElementById('compatCopy')?.addEventListener('click', async () => {
+    const txt = (document.getElementById('compatOut').textContent || '').trim();
+    if (!txt) return;
+    try { await navigator.clipboard.writeText(txt); } catch {}
+  });
+
+  // Chatbot
+  const chatLogEl = document.getElementById('chatLog');
+  const chatInput = document.getElementById('chatInput');
+  const msgs = [];
+  function renderChat() {
+    chatLogEl.innerHTML = msgs.map(m => {
+      const who = m.role === 'user' ? '🧑' : '🤖';
+      return `<div class="mb-2"><b>${who}</b> ${m.content}</div>`;
+    }).join('');
+    chatLogEl.scrollTop = chatLogEl.scrollHeight;
+  }
+  function addMessage(role, content) { msgs.push({role, content}); renderChat(); }
+
+  document.getElementById('chatSend')?.addEventListener('click', async () => {
+    const text = (chatInput.value || '').trim();
+    if (!text) return;
+    addMessage('user', text);
+    chatInput.value = '';
+    try {
+      const r = await fetch('/ai/edu_chat', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ messages: msgs, text })
+      });
+      const j = await r.json();
+      addMessage('assistant', (j && j.ok) ? j.reply : 'AI helper unavailable.');
+    } catch {
+      addMessage('assistant', 'AI helper unavailable.');
+    }
+  });
+  document.getElementById('chatClear')?.addEventListener('click', () => {
+    msgs.length = 0; renderChat();
+  });
+</script>
+</body>
+</html>

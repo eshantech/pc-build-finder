@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Feedback • PC Build Finder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+  <style>
+    /* Background animation (same vibe as profile edit) */
+    body.fb-bg{
+      min-height:100vh; margin:0; display:flex; flex-direction:column;
+      background:
+        radial-gradient(1200px 800px at -20% -20%, rgba(84,160,255,.25), transparent 60%),
+        radial-gradient(1200px 800px at 120% 120%, rgba(255,92,168,.22), transparent 60%),
+        linear-gradient(135deg,#0e1630,#182c61,#1a1f3d);
+      background-size:140% 140%;
+      animation:bgShift 20s ease-in-out infinite;
+    }
+    @keyframes bgShift{
+      0%,100%{ background-position:0% 0%,100% 100%,0% 50%; }
+      50%{    background-position:100% 0%,0% 100%,100% 50%; }
+    }
+    /* Floating 🖥️ particles */
+    .pc-particles{ pointer-events:none; position:fixed; inset:0; overflow:hidden; z-index:0; }
+    .pc{ position:absolute; font-size:18px; opacity:.22; filter: blur(.2px); animation: floatY linear infinite; }
+    @keyframes floatY{ from{ transform: translateY(110vh) rotate(0deg);} to{ transform: translateY(-10vh) rotate(360deg);} }
+
+    /* Card */
+    .card-glow{
+      position:relative; z-index:1;
+      background:linear-gradient(135deg,#0f1e34,#1f2a44);
+      border:1px solid #2d6cdf; color:#e6f0ff; border-radius:16px;
+      box-shadow:0 10px 40px rgba(0,0,0,.55), 0 0 0 8px rgba(45,108,223,.12);
+      transform: translateY(10px); opacity:0; animation: cardIn .45s ease-out .1s forwards;
+    }
+    @keyframes cardIn{ to{ transform:translateY(0); opacity:1; } }
+
+    .glow-input.form-control, .glow-input.form-control:disabled, .glow-input.form-control[readonly]{
+      background:#18253d; border-color:#2d406b; color:#e6f0ff;
+    }
+    .glow-input.form-control:focus{
+      border-color:#54a0ff; box-shadow:0 0 0 .25rem rgba(84,160,255,.25);
+    }
+
+    .brand-row{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+    .brand-emoji{ font-size:26px; }
+    .brand-title{ font-weight:800; letter-spacing:.3px; }
+    .shimmer{ height:1px; margin:8px 0 18px; background:rgba(157,188,255,.25); position:relative; overflow:hidden; }
+    .shimmer::after{
+      content:""; position:absolute; inset:0 -50%;
+      background:linear-gradient(90deg,transparent,rgba(157,188,255,.6),transparent);
+      animation: shimmer 2.2s linear infinite;
+    }
+    @keyframes shimmer{ from{ transform:translateX(-40%);} to{ transform:translateX(40%);} }
+
+    .count { font-variant-numeric: tabular-nums; }
+    .input-success { box-shadow: 0 0 0 .2rem rgba(25,135,84,.35)!important; border-color:#198754!important; }
+    .input-error   { box-shadow: 0 0 0 .2rem rgba(220,53,69,.35)!important; border-color:#dc3545!important; }
+
+    header.header, footer.footer{ position:relative; z-index:2; }
+  </style>
+</head>
+<body class="fb-bg">
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">PC Build Finder</a>
+      <div class="collapse navbar-collapse show">
+        {% include 'nav_right.html' ignore missing %}
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- floating emoji layer -->
+<div class="pc-particles" id="pcParticles" aria-hidden="true"></div>
+
+<main class="content container">
+  <div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+      <form method="post" class="card-glow p-4" id="fbForm" novalidate>
+        <div class="brand-row">
+          <span class="brand-emoji">🖥️</span>
+          <div>
+            <div class="brand-title">PC Build Finder</div>
+            <small class="text-secondary">We’d love to hear your thoughts</small>
+          </div>
+        </div>
+        <div class="shimmer"></div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Your name</label>
+            <input class="form-control glow-input" value="{{ user.name }}" disabled>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Your email</label>
+            <input class="form-control glow-input" value="{{ user.email }}" disabled>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label d-flex justify-content-between align-items-center">
+              <span>Feedback</span>
+              <small class="text-secondary"><span id="fbCount" class="count">0</span>/1000</small>
+            </label>
+            <textarea class="form-control glow-input" name="feedback" id="fbText"
+                      rows="6" maxlength="1000" placeholder="Tell us what worked well, what to improve, or any bugs you found…" required></textarea>
+            <div class="form-text">Minimum 10 characters.</div>
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+          <a class="btn btn-outline-light" href="/">Cancel</a>
+          <button class="btn btn-primary">Send feedback</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer class="footer"><p>&copy; 2025 PC Build Finder.</p></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% include "_toasts.html" %}
+
+<script>
+  // ----- PC emoji particles -----
+  (function(){
+    const container = document.getElementById('pcParticles');
+    if(!container) return;
+    const COUNT = Math.min(18, Math.max(10, Math.floor(window.innerWidth/90)));
+    for(let i=0;i<COUNT;i++){
+      const el = document.createElement('div');
+      el.className = 'pc';
+      el.textContent = '🖥️';
+      el.style.left = (Math.random()*100) + 'vw';
+      el.style.animationDuration = (16 + Math.random()*14) + 's';
+      el.style.animationDelay    = (-Math.random()*20) + 's';
+      el.style.fontSize = (16 + Math.random()*12) + 'px';
+      el.style.opacity  = (0.15 + Math.random()*0.2).toFixed(2);
+      container.appendChild(el);
+    }
+  })();
+
+  // ----- Client-side helpers -----
+  const ta = document.getElementById('fbText');
+  const cnt = document.getElementById('fbCount');
+  ta?.addEventListener('input', ()=>{
+    cnt.textContent = (ta.value || '').length;
+    ta.classList.remove('input-error','input-success');
+    if (ta.value.length >= 10) ta.classList.add('input-success');
+  });
+
+  document.getElementById('fbForm')?.addEventListener('submit', (e)=>{
+    const v = (ta.value || '').trim();
+    ta.classList.remove('input-error','input-success');
+    if (v.length < 10) {
+      e.preventDefault();
+      ta.classList.add('input-error');
+      if (window.markInvalid) markInvalid(['#fbText']);
+      if (window.showError)   showError('Please write at least 10 characters.');
+      else alert('Please write at least 10 characters.');
+    } else {
+      ta.classList.add('input-success');
+    }
+  });
+</script>
+</body>
+</html>

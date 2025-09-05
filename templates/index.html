@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PC Build Finder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Awesomplete (autocomplete) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/awesomplete@1.1.5/awesomplete.css" />
+
+  <!-- Your custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <nav class="navbar navbar-expand-lg">
+      <div class="container">
+        <a class="navbar-brand" href="/">PC Build Finder</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+  <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+  <li class="nav-item"><a class="nav-link" href="/customize">Customize</a></li>
+  <li class="nav-item"><a class="nav-link" href="/compare">Compare</a></li>
+  <li class="nav-item"><a class="nav-link" href="/learn">Education</a></li>
+  {% if g.user %}
+    <li class="nav-item"><a class="nav-link" href="/profile">Profile</a></li>
+    <li class="nav-item"><span class="nav-link">Hi, {{ g.user.name.split(' ')[0] }}</span></li>
+    <li class="nav-item"><a class="nav-link" href="/logout">Logout</a></li>
+  {% else %}
+    <li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
+    <li class="nav-item"><a class="nav-link" href="/register">Register</a></li>
+  {% endif %}
+  <li class="nav-item"><a class="nav-link" href="/feedback">Feedback</a></li>
+
+</ul>
+
+          <form class="d-flex align-items-center ms-3" onsubmit="return false;">
+            <label class="me-2 text-secondary small">USD→LKR</label>
+            <input id="rate_lkr" type="number" step="0.01"
+                   class="form-control form-control-sm bg-dark text-light border-secondary"
+                   style="width:110px" value="{{ rate_default|default(300.0) }}">
+          </form>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="content container">
+    <h1 class="mb-3">🖥️ Job Title/Purpose </h1>
+
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% if note %}<div class="alert alert-info">{{ note|safe }}</div>{% endif %}
+
+    <form method="post" action="/recommend">
+      <div class="row g-3 align-items-end">
+        <!-- Autocomplete -->
+        <div class="col-md-6">
+          <label class="form-label">Search Job Title </label>
+          <input id="job_search" class="form-control" placeholder="Start typing… e.g., Gaming, Teacher, CAD" autocomplete="off">
+          <div class="form-text">
+            <span class="hint"><span class="hint-dot"></span> Type 1–2 characters to see suggestions from your dataset.</span>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Job Title / Purpose </label>
+          <input name="text" id="text" class="form-control" placeholder="Type, pick suggestion, or use AI helper" value="{{ text_prefill or '' }}">
+        </div>
+      </div>
+
+      <details class="mt-3 ai-helper">
+        <summary>Don't know your purpose? Describe your work (AI will help)</summary>
+        <div class="mt-2 ai-panel">
+          <textarea id="about" class="form-control" rows="3" placeholder="e.g., I teach online, need Zoom + PowerPoint + web research…"></textarea>
+          <div class="d-flex gap-2 mt-2">
+            <button id="ai_btn" type="button" class="btn btn-outline-secondary">AI: Suggest Title/Purpose</button>
+            <div id="ai_choice" class="d-none">
+              <div class="btn-group">
+                <button id="use_ai" type="button" class="btn btn-sm btn-primary">Use AI suggestion</button>
+                <button id="use_match" type="button" class="btn btn-sm btn-outline-info">Website suggestion</button>
+              </div>
+            </div>
+          </div>
+          <div id="ai_out" class="mt-2 small text-muted"></div>
+        </div>
+      </details>
+
+      <!-- Price section -->
+      <div class="row g-3 mt-3">
+        <div class="col-md-3">
+          <label class="form-label">Min Price (USD)</label>
+          <input type="number" step="1" name="budget_min" id="budget_min_usd" class="form-control" value="{{ bmin_prefill or 500 }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Max Price (USD)</label>
+          <input type="number" step="1" name="budget_max" id="budget_max_usd" class="form-control" value="{{ bmax_prefill or 700 }}">
+        </div>
+        <div class="col-12">
+          <details class="lkr-box">
+            <summary>💰 Local Price Range (LKR)</summary>
+            <div class="row mt-3">
+              <div class="col-md-6">
+                <label class="form-label">Min Price (LKR)</label>
+                <input type="number" step="1" id="budget_min_lkr" class="form-control" placeholder="e.g., 150000">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Max Price (LKR)</label>
+                <input type="number" step="1" id="budget_max_lkr" class="form-control" placeholder="e.g., 250000">
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="col-12">
+          <button id="convert_local_to_usd" type="button" class="btn btn-outline-warning">
+            Apply Local Range → Fill USD
+          </button>
+          <span class="hint ms-2"><span class="hint-dot"></span> Uses the USD→LKR rate shown in the header.</span>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-3">
+        <div class="col-md-2">
+          <label class="form-label">Lock CPU </label>
+          <select name="cpu" class="form-select" id="cpu_lock">
+            {% for v in cpu_options %}<option value="{{ v }}" {% if cpu_prefill==v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Lock GPU </label>
+          <select name="gpu" class="form-select" id="gpu_lock">
+            {% for v in gpu_options %}<option value="{{ v }}" {% if gpu_prefill==v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Lock Memory </label>
+          <select name="mem" class="form-select" id="mem_lock">
+            {% for v in mem_options %}<option value="{{ v }}" {% if mem_prefill==v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">How many results</label>
+          <select name="topn" class="form-select">
+            {% for n in range(1,11) %}<option value="{{n}}" {% if topn_prefill==n %}selected{% endif %}>{{n}}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <button class="btn btn-primary" type="submit">Find Build(s)</button>
+      </div>
+
+      {% if build_cards %}
+        <hr class="my-4">
+        <h5>Recommended Build(s)</h5>
+        {% for build in build_cards %}
+          <section class="build-card">
+            <div class="build-header">
+              <div>
+                <div class="fw-bold">Job: {{ build.job_title or '—' }}</div>
+                <div class="small text-light">Purpose: {{ build.purpose or '—' }}</div>
+              </div>
+              <div class="text-end">
+                <div class="small text-secondary">Rate (USD→LKR)</div>
+                <div class="fw-bold" id="rateEcho">{{ rate_default|default(350.0) }}</div>
+              </div>
+            </div>
+            <div class="build-body">
+              {% for c in build.components %}
+                <details class="component">
+                  <summary>
+                    <div class="comp-label">{{ c.label }}</div>
+                    <div class="comp-name">{{ c.name }}</div>
+                    <div class="comp-price" {% if c.usd %}data-usd="{{ '%.2f'|format(c.usd) }}"{% endif %}>
+                      {% if c.usd %}
+                        <span class="lkr">Rs {{ '%.2f'|format((c.usd or 0) * (rate_default or 350.0)) }}</span>
+                      {% else %}
+                        <span class="text-muted">—</span>
+                      {% endif %}
+                    </div>
+                  </summary>
+                  <div class="buy-row">
+                    {% set q = (c.name or '') %}
+                    <a class="btn btn-outline-info" target="_blank" rel="noopener" href="https://www.daraz.lk/catalog/?q={{ q|urlencode }}">Daraz</a>
+                    <a class="btn btn-outline-info" target="_blank" rel="noopener" href="https://redlinetech.lk/?s={{ q|urlencode }}">Redline</a>
+                    <a class="btn btn-outline-info" target="_blank" rel="noopener" href="https://nanotek.lk/?s={{ q|urlencode }}">Nanotek</a>
+                    <a class="btn btn-outline-info" target="_blank" rel="noopener" href="https://techzone.lk/?s={{ q|urlencode }}">TechZone</a>
+                    <a class="btn btn-outline-warning" target="_blank" rel="noopener" href="https://www.amazon.com/s?k={{ q|urlencode }}">Amazon (.com)</a>
+                    <a class="btn btn-outline-warning" target="_blank" rel="noopener" href="https://www.amazon.in/s?k={{ q|urlencode }}">Amazon (.in)</a>
+                  </div>
+                </details>
+              {% endfor %}
+              <div class="total-bar">
+                <div>Total (Top Result)</div>
+                <div {% if build.total_usd %}data-usd="{{ '%.2f'|format(build.total_usd) }}"{% endif %}>
+                  {% if build.total_usd %}
+                    <span class="lkr">Rs {{ '%.2f'|format((build.total_usd or 0) * (rate_default or 350.0)) }}</span>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </section>
+        {% endfor %}
+        <form class="mt-2" method="post" action="/download">
+          <input type="hidden" name="csv_data" value="{{ csv_data|e }}">
+          <button class="btn btn-outline-success" type="submit">Download CSV</button>
+        </form>
+      {% endif %}
+
+
+
+      <!-- Popup for no builds -->
+      <div id="noBuildPopup" class="popup">
+        <span class="close-btn" onclick="document.getElementById('noBuildPopup').style.display='none'">&times;</span>
+        <p id="popupMessage">This build isn’t within your price range. Please use the <a href="/customize">Customize</a> section.</p>
+      </div>
+    </form>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <li class="nav-item"><a class="nav-link" href="/feedback">Feedback</a></li>
+
+    <p>&copy; 2025 PC Build Finder. All rights reserved. |
+      <a href="mailto:support@pcbuildfinder.com">pcbuildfinder99@.com</a>
+    </p>
+  </footer>
+
+  <!-- Bootstrap + Awesomplete + Your JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/awesomplete@1.1.5/awesomplete.min.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+
+</body>
+</html>
